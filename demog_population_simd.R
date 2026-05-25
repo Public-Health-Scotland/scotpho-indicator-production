@@ -309,12 +309,14 @@ create_data <- function(data = data,
     group_by(code,year) |>
     mutate(total_pop_all_ages=sum(all_ages_pop),
            total_pop_u26 = sum(u26_pop),
-           total_pop_working=sum(working_pop))|>
+           total_pop_working=sum(working_pop),
+           total_dz=sum(dz_count))|>
     ungroup()|>
     # calculate % of total (age-specific) population within each quintile & add columns to identify which simd domain
     mutate(all_ages_percent=round(all_ages_pop/total_pop_all_ages*100,1),
            u26_percent=round(u26_pop/total_pop_u26*100,1),
            working_percent=round(working_pop/total_pop_working*100,1),
+           dz_percent=round(dz_count/total_dz*100,1),
            simd_domain={{domain}},
            centile_type="decile")
 }
@@ -369,32 +371,78 @@ populations_by_domain <-populations_by_domain   |>
   filter(year %in% c(2004,2006,2009,2012,2014,2016,2020,2023)) #brings down t0 380,000 ish rows
 
 
+saveRDS(populations_by_domain, file=paste0(profiles_data_folder, '/Test Shiny Data/testfile_population_by_simd_centiles.rds'))
+
+
 # likely stage that indicator data file saved out (this would then be picked up in app data prep) 
 #saveRDS(populations_by_domain, file=paste0(profiles_data_folder, '/Test Shiny Data/testfile_population_by_simd_centiles.rds')) |>
 #select(-c(total_pop_all_ages,total_pop_u26,total_pop_working))
 
-## open base file - match to geo lookup and transform data as would be required for shiny
+
+## WIDE OR LONG FORMAT? PERCENTAGE/COUNT AS COLUMNS OR MEASURE TYPE FIELD
+
+
+populations_by_domain_long <- populations_by_domain |>
+  select(-c(total_pop_all_ages,total_pop_u26,total_pop_working, geo_type, total_dz)) |> #no longer needed
+  complete(centile = c("1","2","3","4","5","6","7","8","9","10"), fill = list(pop_all_ages = 0))|> # ensure all areas have 10 deciles and fill gaps with zero
+  mutate(centile=paste0("D",centile))|> #this field becomes a column name since numeric column names can be problematic
+  filter(centile_type=="decile")|> #not strictly necessary here but maybe the groupings should be quintile & decile
+  #pivot longer converts all the various populations by age group into long format, one field to label population age grouping and another column for actual pop figure
+  pivot_longer(cols = c("all_ages_pop", "u26_pop", "working_pop","all_ages_percent","u26_percent","working_percent","dz_count","dz_percent"),
+               names_to = "population_group",
+               values_to = "population")|>
+  mutate(measure_type=case_when(grepl("pop", population_group) ~ "count",
+                                grepl("percent", population_group) ~ "percent",
+                                grepl("dz_count", population_group) ~ "count",
+                                TRUE ~ "other"),
+         pop_grp=sub("_.*", "", population_group))|> #return any text before the first '_' this will label ages or dz
+  select(-population_group)|>
+  pivot_wider(names_from = "centile",
+              values_from = "population")|>
+  relocate(D10,.after=D9) |> # relocate decile 10 which wants to sort after decile 1 not 9
+  mutate(Total = rowSums(across(D1:D10), na.rm = TRUE))
+
+
+# likely stage that indicator data file saved out (this would then be picked up in app data prep) 
+saveRDS(populations_by_domain_long, file=paste0(profiles_data_folder, '/Test Shiny Data/testfile_population_by_simd_centiles_long.rds')) 
+
+
+
+##WIDE OPTION
 
 populations_by_domain2 <- populations_by_domain |>
 #populations_by_domain <-readRDS(file=paste0(profiles_data_folder, '/Test Shiny Data/testfile_population_by_simd_centiles.rds')) |>
   select(-c(total_pop_all_ages,total_pop_u26,total_pop_working, geo_type)) |> #no longer needed
-  complete(centile = c("1","2","3","4","5","6","7","8","9","10"), fill = list(pop_all_ages = 0))|> # ensure all areas have 5 quintiles and fill gaps with zero
+  complete(centile = c("1","2","3","4","5","6","7","8","9","10"), fill = list(pop_all_ages = 0))|> # ensure all areas have 10 deciles and fill gaps with zero
   mutate(centile=paste0("D",centile))|> #this field becomes a column name and numeric column names can be problematic
   filter(centile_type=="decile")|> #not strictly necessary here but maybe the groupings should be quintile & decile
   #pivot longer converts all the various populations by age group into long format, one field to label population age grouping and another column for actual pop figure
-  pivot_longer(cols = c("all_ages_pop", "u26_pop", "working_pop","all_ages_percent","u26_percent","working_percent","dz_count"),
+  pivot_longer(cols = c("all_ages_pop", "u26_pop", "working_pop","all_ages_percent","u26_percent","working_percent","dz_count","dz_percent"),
                names_to = "population_group",
                values_to = "population")|>
-  pivot_wider(names_from = "centile",
+  mutate(measure_type=case_when(grepl("pop", population_group) ~ "count",
+                                grepl("percent", population_group) ~ "percent",
+                                grepl("dz_count", population_group) ~ "count",
+                                TRUE ~ "other"),
+         population_group2=sub("_.*", "", population_group), #return any text before the first '_' this will label ages or dz
+         centile2=paste0(centile,measure_type))|>
+  select(-centile, -measure_type, -population_group, -total_dz)|>
+  pivot_wider(names_from = "centile2",
               values_from = "population")|>
-  relocate(D10,.after=D9)|> # relocate decile 10 which wants to sort after decile 1 not 9
-  mutate(Total = rowSums(across(D1:D10), na.rm = TRUE),
-         measure_type=case_when(grepl("pop", population_group) ~ "count",
-                                grepl("percent", population_group) ~ "(%)", TRUE ~ "dzcount"))
+  relocate(D10count, D10percent,.after=D9percent)|> # relocate decile 10 which wants to sort after decile 1 not 9
+  mutate(total_count = rowSums(across(ends_with("count")), na.rm = TRUE),
+         total_percent = rowSums(across(ends_with("percent")), na.rm = TRUE))
+
+# |>
+#   mutate(Total = rowSums(across(D1:D10), na.rm = TRUE))
+#          # measure_type=case_when(grepl("pop", population_group) ~ "count",
+#          #                        grepl("dz_percent", population_group) ~ "dzpercent",
+#          #                        grepl("dz_count", population_group) ~ "dzcount",
+#          #                        TRUE ~ "percent"))
 
 
 # likely stage that indicator data file saved out (this would then be picked up in app data prep) 
-saveRDS(populations_by_domain2, file=paste0(profiles_data_folder, '/Test Shiny Data/testfile_population_by_simd_centiles.rds')) 
+saveRDS(populations_by_domain2, file=paste0(profiles_data_folder, '/Test Shiny Data/testfile_population_by_simd_centiles_wide.rds')) 
 
 
 
