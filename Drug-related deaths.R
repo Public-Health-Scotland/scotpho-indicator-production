@@ -51,7 +51,7 @@ drug_deaths_male_02_05 <- read.csv(paste0(profiles_data_folder, "/Received Data/
   clean_names()
 
 # Read in NRS DRD file supplied by PHS Drugs Team.
-drug_deaths_NRS <- readRDS(paste0(profiles_data_folder, "/Received Data/Drug-related deaths (4121)/nrs_drugrelateddeaths_2006-24_IR2025-00814.rds")) |>
+drug_deaths_NRS <- readRDS(paste0(profiles_data_folder, "/Received Data/Drug-related deaths (4121)/nrs_drugrelateddeaths_2006-25_IR2026-00807.rds")) |>
   clean_names()
 
 # Extract ALL deaths from SMRA from 2006 onwards and then match SMRA deaths details with the death records in the NRS DRD file provided
@@ -77,7 +77,7 @@ drug_deaths_smr <- as_tibble(dbGetQuery(channel, statement=
   ENTRY_NUMBER entry_no, 
   PLACE_OF_DEATH_POSTCODE pc_death
   FROM ANALYSIS.GRO_DEATHS_C 
-  WHERE date_of_registration between '1 January 2006' and '31 December 2024' 
+  WHERE date_of_registration between '1 January 2006' and '31 December 2025' 
   AND age is not NULL 
   AND sex <> 9")) |>
   clean_names() # Variable names to lower case
@@ -113,7 +113,7 @@ rm(drug_deaths_smr, drug_deaths_NRS)
 
 # Read in latest Scottish Postcode Directory (SPD) lookup file that maps postcodes to council areas, HBs, HSCPs, datazones etc.
 # SPD updated twice a year (Mar(v_1)/Sep(v_2)) with the most recent two versions available in the lookups SPD folder (older versions available in Archive sub-folder).
-postcode_lookup <- read_rds('/conf/linkage/output/lookups/Unicode/Geography/Scottish Postcode Directory/Scottish_Postcode_Directory_2026_1.rds') |>
+postcode_lookup <- read_rds('/conf/linkage/output/lookups/Unicode/Geography/Scottish Postcode Directory/Scottish_Postcode_Directory_2026_2.rds') |>
   clean_names() # Variable names to lower case.
 
 # Create drug-related deaths main basefiles for both sexes, males and females (to be fed into main_analysis() function) and save to 'Prepared Data' folder.
@@ -155,7 +155,7 @@ main_analysis(filename = "drug_deaths",
               year_type = "calendar",
               pop = "CA_pop_allages",
               yearstart = 2006,
-              yearend = 2024,
+              yearend = 2025,
               ind_id = 4121,
               test_file = FALSE,
               QA = FALSE,
