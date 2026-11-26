@@ -133,6 +133,11 @@ saveRDS(drug_deaths_ca |> subset(sex_grp==2), file=paste0(profiles_data_folder, 
 
 # Create drug-related deaths deprivation basefile (to be fed into deprivation_analysis() function) and save to 'Prepared Data' folder.
 # (Aggregate data by datazone)
+# PLEASE NOTE: There has been a delay in NRS publishing updated small area population estimates (SAPE) and to the release of an updated SIMD.
+# In the meantime, it has been agreed NOT to do a deprivation update until the new SIMD is available (now expected end Jan 2027). The latest 
+# available deprivation analysis of DRDs relates to NRS deaths data for 2019-2023. NRS deaths data for 2024 and 2025 are now available and it's 
+# expected that the new SIMD 2027 should be applied to data from 2024 onwards.
+
 drug_deaths_depr <- left_join(drug_deaths, postcode_lookup, "pc7") |> 
   select(year, datazone2001, datazone2011, sex_grp, age_grp) |>
   mutate(datazone = case_when(year<2014 ~ datazone2001,
@@ -192,7 +197,7 @@ main_analysis(filename = "drug_deaths_male",
               year_type = "calendar",
               pop = "CA_pop_allages",
               yearstart = 2006,
-              yearend = 2024,
+              yearend = 2025,
               ind_id = 12534,
               test_file = FALSE,
               QA = FALSE,
@@ -214,8 +219,7 @@ saveRDS(drug_deaths_male, file=paste0(profiles_data_folder, '/Data to be checked
 write_csv(drug_deaths_male, file=paste0(profiles_data_folder, '/Data to be checked/all_drug_deaths_male_shiny.csv'))
 
 # Run QA report on final output file (males) for shiny app
-# (Note: for 2024 update historic filename was different - for 2025 update this can be revised as both filenames will be the same)
-run_qa(filename="all_drug_deaths_male", type="main", old_filename = "all_male_drug_deaths")
+run_qa(filename="all_drug_deaths_male", type="main")
 
 # ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
 # PART 5 - Run female drug-related deaths basefile through main_analysis() function and save output to 'Data to be checked' folder ----
@@ -230,7 +234,7 @@ main_analysis(filename = "drug_deaths_female",
               year_type = "calendar",
               pop = "CA_pop_allages",
               yearstart = 2006,
-              yearend = 2024,
+              yearend = 2025,
               ind_id = 12535,
               test_file = FALSE,
               QA = FALSE,
@@ -252,17 +256,17 @@ saveRDS(drug_deaths_female, file=paste0(profiles_data_folder, '/Data to be check
 write_csv(drug_deaths_female, file=paste0(profiles_data_folder, '/Data to be checked/all_drug_deaths_female_shiny.csv'))
 
 # Run QA report on final output file (females) for shiny app
-# (Note: for 2024 update historic filename was different - for 2025 update this can be revised as both filenames will be the same)
-run_qa(filename="all_drug_deaths_female", type="main", old_filename="all_female_drug_deaths")
+run_qa(filename="all_drug_deaths_female", type="main")
 
 # ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
 # PART 6 - Run deprivation drug-related deaths basefile through deprivation_analysis() function and save output to 'Data to be checked' folder ----
 # ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
 
-# PLEASE NOTE: The deprivation analysis code has NOT been run yet for the drug-related deaths update with 2024 NRS deaths data.
-# This is due to the delay in NRS publishing updated small area population estimates (SAPE) and the forthcoming release of SIMD2026 later
-# this year. It has been agreed not to do a deprivation update at this time. When the update does take place it should only be necessary to
-# update the 'yearend' parameter below.
+# PLEASE NOTE: There has been a delay in NRS publishing updated small area population estimates (SAPE) and to the release of an updated SIMD.
+# In the meantime, it has been agreed NOT to do a deprivation update until the new SIMD is available (now expected end Jan 2027). The latest 
+# available deprivation analysis of DRDs relates to NRS deaths data for 2019-2023. NRS deaths data for 2024 and 2025 are now available and it's 
+# expected that the new SIMD 2027 should be applied to data from 2024 onwards. When the deprivation update does take place it should only be 
+# necessary to update the 'yearend' parameter below.
 
 # This Part 6 code is WORK IN PROGRESS. It hasn't been fully tested yet. It uses the new deprivation_analysis() function.
 # It would be worthwhile running this code on the DRDs data for 2006 to 2023 and comparing the output with the existing published data for
@@ -285,7 +289,7 @@ deprivation_analysis(filename = "drug_deaths_depr",
                      epop_age = "normal",
                      epop_total = 200000)
 
-# Read deprivation output file into a data table for checking purposes
+# Read deprivation analysis output file into a data table for checking purposes
 drug_deaths_deprivation_simd <- readRDS(paste0(profiles_data_folder, "/Data to be checked/drug_deaths_depr_ineq.rds"))
 OLD_drug_deaths_deprivation_simd <- readRDS(paste0(profiles_data_folder, "/Shiny Data/drug_deaths_depr_ineq.rds"))
 
