@@ -11,6 +11,7 @@
 source("./functions/main_analysis.R") #Normal indicator functions
 #library(nanoparquet) #needed for opening cl-out lookups
 library(openxlsx) #for opening xl files
+library(nanoparquet) # for saving parquet files
 
 ## Different geography level aggregation available from census website however disclosure measures applied meaning smaller geographies can't reliably be added to generate
 ## consistent higher geographies
@@ -97,5 +98,5 @@ tenure_data2 <- tenure_data2 |>
 
 
 ## Save output file which can be picked up in shiny app data prep steps 
-write_parquet(ethnicity_populations, paste0(profiles_data_folder, "/Data to be checked/ethnicity_populations.parquet"))
+write_parquet(tenure_data2, paste0(profiles_data_folder, "/Data to be checked/housing_tenure.parquet"))
 
