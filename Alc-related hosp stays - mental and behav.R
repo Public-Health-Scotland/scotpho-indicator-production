@@ -193,6 +193,7 @@ deprivation_analysis(filename = "arhs_simd",
                      epop_total = 165800,
                      ind_id = 30006,
                      test_file = FALSE, QA = FALSE)
+
 arhs_simd_result <- deprivation_analysis_result %>% mutate(sex="Total")
 
 deprivation_analysis(filename = "arhs_simd_f",
