@@ -1,14 +1,19 @@
 ##########################################################.
 ## Reading in Scotland level only 3 year life expectancy data for deprivation quintile and decile
-## This series comes from NRS publication excel file which accompanied 2022-2024 release
+## This series comes from NRS publication excel file which accompanied 2023-2025 release
 ## uses abridged methodology so slightly different scotland total figures may be seen to headline scotland figures
-## https://www.nrscotland.gov.uk/publications/life-expectancy-in-scotland-2022-2024/
+## https://www.nrscotland.gov.uk/publications/life-expectancy-in-scotland-2023-2025/
 
 ## only the quintile level data loaded in to SG open data platform so this data is being read in from publication excel files
+## also delay between NRS publication and data being made available in data.gov.scot so more timely update requires using excel tables
 
-## ScotPHO profile deprivation
+## This indicator is only used in the LTMHI profile - 
+## It includes the 3 year life expectancy for scotland and split by decile/quintile
+## All estimates are based on abridged life tables
+## These figures will differ from the life expectancy by deprivation indicator in main profiles which are 5 year figures
+## in the main profile we present the 5 year scotland figures as sub-national deprivation split need to be 5 years to ensure
+## sufficient data to calculate robust estimates.
 
-# Also only scotland data available and was read in to allow creation 
 
 ###############################################.
 ## Packages/Filepaths/Functions ----
@@ -25,25 +30,54 @@ library(readxl) # additional package since LE data being sourced from Excel file
 # Extracts for Life Expectancy data saved in life expectancy network folder.
 source_network <- "/PHI_conf/ScotPHO/Life Expectancy/Data/Source Data/NRS data/"
 
-# Scotland level simd decile LE
-scotland_decile <- read_excel(sheet="decile",paste0(source_network,"Scotland Life Expectancy by SIMD 2009 to 2024.xlsx")) |>
-  mutate(quint_type="sc_decile") |>
-  rename(quintile=decile)
+# read in scotland overall data (source for comparison data should be the sourced from abdriged life tables - so not strictly speaking the same as the headline figures)
+scotland_overall_quin <- read_excel(paste0(source_network,"life-expectancy-2023-2025-tables.xlsx"),
+  sheet = "Table 3",  skip = 3,  col_names = TRUE) |>
+  clean_names() |>
+  filter(age_group=="<1", year >2009 ) |>
+  mutate(quintile="Total",
+         quint_type="sc_quin")
 
-# Scotland level simd quintile LE
-scotland_quin <- read_excel(sheet="quintile",paste0(source_network,"Scotland Life Expectancy by SIMD 2009 to 2024.xlsx")) |>
-  mutate(quint_type="sc_quin") 
+# repeat the same file but prepare it tobe the totals column for decile data (not very efficient but possibly easiest solution)
+scotland_overall_dec <- read_excel(paste0(source_network,"life-expectancy-2023-2025-tables.xlsx"),
+                               sheet = "Table 3",  skip = 3,  col_names = TRUE) |>
+  clean_names() |>
+  filter(age_group=="<1", year >2009 ) |>
+  mutate(quintile="Total",
+         quint_type="sc_decile")
 
-#bind decile & quintile LE data
 
-le_data_depr <- bind_rows(scotland_decile,scotland_quin) |>
+# read in quintile data
+scotland_quintile <- read_excel(paste0(source_network,"life-expectancy-2023-2025-tables.xlsx"),
+                              sheet = "Table 8",  skip = 3,  col_names = TRUE) |>
+  clean_names() |>
+  filter(age_group=="<1") |>
+  mutate(quint_type="sc_quin",
+         quintile=as.character(simd_quintile))|>
+  select(-simd_quintile)
+
+# read in decile data
+scotland_decile <- read_excel(paste0(source_network,"life-expectancy-2023-2025-tables.xlsx"),
+                              sheet = "Table 7",  skip = 3,  col_names = TRUE) |>
+  clean_names() |>
+  filter(age_group=="<1") |>
+  mutate(quint_type="sc_decile",
+         quintile=as.character(simd_decile))|>
+  select(-simd_decile)
+
+
+# Bind scotland, decile and quintile data
+le_data_depr <- bind_rows(scotland_overall_quin,scotland_overall_dec,scotland_decile,scotland_quintile) |>
+  rename(lowci=life_expectancy_lower_95_percent_confidence_interval,
+         upci=life_expectancy_upper_95_percent_confidence_interval,
+         rate=life_expectancy) |>
   mutate(code="S00000001", #add a scotland geography code
-         sex=case_when(sex=="Males" ~ 1, sex=="Females" ~ 2, TRUE ~3)) |> 
-  rename(rate=le,
-         lowci=lci) #rename life expectancy column to rate to work with scotpho functions
+         sex=case_when(sex=="Males" ~ 1, sex=="Females" ~ 2, TRUE ~3)) |>
+  select(-age_group)
+
 
 # clean up dataframes
-rm(scotland_decile,scotland_quin)
+rm(scotland_overall_quin,scotland_overall_dec,scotland_decile,scotland_quintile)
 
 
 ###############################################.
@@ -54,19 +88,19 @@ rm(scotland_decile,scotland_quin)
 ###############################################.
 
 # read in the simd population lookup, filter by age group and summarise to get annual populations by sex, simd quintile & decile
-population_lookup <- readRDS(file.path(profiles_data_folder, "Lookups", "Population", "basefile_deprivation.rds")) |> #new file with PD, HSCP in it (revert to simd_population_lookup once that file has these geogs in)
+population_lookup <- readRDS(file.path(profiles_data_folder, "Lookups", "Population", "basefile_deprivation.rds"))|> #new file with PD, HSCP in it (revert to simd_population_lookup once that file has these geogs in)
   filter(year >= 2009, #filter for year 2009 onwards as this is earliest time year used
          quint_type %in% c("sc_decile","sc_quin")) |> #we have data for both decile and quintile
   group_by(year, quint_type, quintile,sex_grp) |>
   summarise(denominator=sum(denominator)) |>
   ungroup() 
 
-# Because SAPE 2024 are not available apply 2023 population as if it was 2024 (2023 is in fact 2022 population reapplied) 
-population_lookup2024 <- population_lookup |>
-  filter(year==2023) |>
-  mutate(year=2024)
-# bind assumed 2024 population to main lookup 
-population_lookup<- bind_rows(population_lookup,population_lookup2024) 
+# Because SAPE 2025 are not available apply 2024 population as if it was 2024 (2023 is in fact 2022 population reapplied) 
+population_lookup2025 <- population_lookup |>
+  filter(year==2024) |>
+  mutate(year=2025)
+# bind assumed 2025 population to main lookup 
+population_lookup<- bind_rows(population_lookup,population_lookup2025) 
 
 # convert populations to rolling 3 year totals (2009-2011 onwards) roll_sumr (will right align ie output on last year in series)
 var_order <- c("quintile","quint_type","sex_grp")
