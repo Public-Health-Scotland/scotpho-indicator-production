@@ -17,7 +17,7 @@ library(RcppRoll) #for rolling sums
 library(readr)    #reading in file
 
 
-#change filepaths depending on whether using PWB or Rstudio desktop
+# ABBREVIATED FILEPATHS
   cl_out_pop <- "/conf/linkage/output/lookups/Unicode/Populations/Estimates/"
   temp_network <- "/PHI_conf/ScotPHO/Life Expectancy/Data/temporary/"
   source_network <- "/PHI_conf/ScotPHO/Life Expectancy/Data/Source Data/"

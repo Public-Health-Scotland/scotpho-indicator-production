@@ -33,11 +33,11 @@ channel <- suppressWarnings(dbConnect(odbc(),  dsn="SMRA",
 
 # Select data from deaths file - adjust years to select min and max year of registration needed
 # Deaths for scottish residents are coded as (XS) non-residents codes as (non-res)
-data_deaths_raw <- tbl_df(dbGetQuery(channel, statement=
+data_deaths_raw <- as_tibble(dbGetQuery(channel, statement=
                                        "SELECT year_of_registration year, age, sex sex_grp, POSTCODE pc7,
         CASE WHEN country_of_residence='XS'THEN 'XS'ELSE 'nonres' END as nonres 
   FROM ANALYSIS.GRO_DEATHS_C 
-  WHERE year_of_registration between 2001 AND 2024")) %>%
+  WHERE year_of_registration between 2001 AND 2025")) %>%
   setNames(tolower(names(.)))  #variables to lower case
 
 # Check of numbers of non-residents - can compare to NRS published estimates.
@@ -50,7 +50,7 @@ data_deaths_raw <- data_deaths_raw %>%
   mutate(sex_grp=recode(data_deaths_raw$sex_grp,"9"="1"))
 
 # Read in geographic reference file.
-postcode_lookup <- read_rds('/conf/linkage/output/lookups/Unicode/Geography/Scottish Postcode Directory/Scottish_Postcode_Directory_2025_2.rds') %>%
+postcode_lookup <- read_rds('/conf/linkage/output/lookups/Unicode/Geography/Scottish Postcode Directory/Scottish_Postcode_Directory_2026_2.rds') %>%
   setNames(tolower(names(.)))  #variables to lower case
 
 # Join geogrpaphy lookup and deaths data.
@@ -119,15 +119,15 @@ data_pop2 <- readRDS(paste0(cl_out_pop,"DataZone2011_pop_est_2011_2024.rds")) %>
   select(-c(total_pop,sex, datazone2011name))
 
 ############################################################################################################################.
-## TEMPORARY - remove when SAPE 2023 available ----
-# reapply 2022 populations as if they were 2023 data as likely to be long delays or new datazones which will impact time series
+## TEMPORARY - remove when SAPE 2025 available ----
+# reapply 2024 populations as if they were 2025 data as likely to be long delays or new datazones which will impact time series
 # 
-# pop_2022<-data_pop2 |>
-#   filter(year==2022) |> # filter for latest year
-#   mutate(year=2023) # mutate latest year so that it will appear as 2023 
-# 
-# data_pop2 <-rbind(data_pop2,pop_2022)
-# rm(pop_2022)
+pop_2025<-data_pop2 |>
+  filter(year==2024) |> # filter for latest year
+  mutate(year=2025) # mutate latest year so that it will appear as 2023
+
+data_pop2 <-rbind(data_pop2,pop_2025)
+rm(pop_2025)
 ###########################################################################################################################.
 
 # bind the full population time series
@@ -204,9 +204,9 @@ rm(postcode_lookup, data_pop, data_pop_iz, data_pop_locality, dz_geo_lookup) #op
 # yearend       - last calendar year of data to use in trend 
 # time_agg      - number of years of data for aggegrated time periods (1 = single year, 2,3,4,5 etc)
 
-LE_function(max_agegrp=85,run_name="2001to2024 IZ&Locality LE(85+)_20260302",fp_deaths="data_deaths", 
+LE_function(max_agegrp=85,run_name="2001to2025 IZ&Locality LE(85+)_20261217",fp_deaths="data_deaths", 
             fp_pop="data_pop", fp_output="4_Intermediate Zone LE (annual)",
-            yearstart=2001, yearend=2024, time_agg=5)
+            yearstart=2001, yearend=2025, time_agg=5)
 
 
 # Function generates 3 output RDS files than can be used for checking or analysis
