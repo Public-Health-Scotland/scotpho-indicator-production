@@ -50,7 +50,7 @@ le_scotland_3yr_abrdiged <- read_excel(paste0(source_network,"life-expectancy-20
          split_name="Urban/Rural",  #add splitname/value to make easier processing of popgroup file later on
          split_value="All")
 
-# read in scotland urban/rural data
+# read in scotland urban/rural data (feeds into popgroup file)
 le_scotland_3yr_abrdiged_urban <- read_excel(paste0(source_network,"life-expectancy-2023-2025-tables.xlsx"),
                                        sheet = "Table 9",  skip = 3,  col_names = TRUE) |>
   clean_names() |>
@@ -108,11 +108,26 @@ saveRDS(NRS_subnational_3yr, file="/PHI_conf/ScotPHO/Life Expectancy/Data/tempor
 
 
 
+########################################################################################################################.
+## DEPRIVATION DATA (5 year figures based on abridged life tables)
+## Note this is different to the single year headline Scotland LE by deprivation figures that feed into LTMHI report
+## For the main profiles tool we present 5 year LEs split by deprivation since we want to provide comparable data for smaller geographies.
+## NHS board and Council LE by deprivation require 5 years of data to give robust estimates.
+
+# Data sourced from NRS website (not loaded into data.gov.scot)
+#https://www.nrscotland.gov.uk/media/rxznc42q/life-expectancy-in-council-areas-by-local-simd-quintile.xlsx
+
+# Provide url to data to download
+url <- "https://www.nrscotland.gov.uk/media/rxznc42q/life-expectancy-in-council-areas-by-local-simd-quintile.xlsx"
+
+download.file(url, "temp.xlsx", mode = "wb")
+#specify what part of excel to read into dataframe
+df <- readxl::read_excel("temp.xlsx", sheet = "Table 1",skip = 3,  col_names = TRUE) |>
+  clean_names() |>
+  filter(age_group=="<1")
 
 
-
-
-
+#missing nhs board data - emailed to ask if its coming 
 
 
 
