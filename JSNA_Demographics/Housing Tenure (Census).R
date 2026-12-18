@@ -100,3 +100,17 @@ tenure_data2 <- tenure_data2 |>
 ## Save output file which can be picked up in shiny app data prep steps 
 write_parquet(tenure_data2, paste0(profiles_data_folder, "/Data to be checked/housing_tenure.parquet"))
 
+
+# re-format to test jsna data file structure
+
+tenure_data3 <-tenure_data2 |>
+  mutate(jsna_split ="tenure",
+         jsna_split_value = tenure,
+         numerator=households,
+         rate=percentage) |>
+  select(code,jsna_split,jsna_split_value,numerator, rate)
+
+
+## Save output file which can be picked up in shiny app data prep steps 
+write_parquet(tenure_data3, paste0(profiles_data_folder, "/Data to be checked/housing_tenure_long.parquet"))
+

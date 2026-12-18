@@ -103,10 +103,26 @@ rm(geography_lookup, ethnicity_dz)
 ######################################################################.
 ## add all geographies ----
 
-
 ethnicity_populations <- rbind(ethnicity_pops, ethnicity_hscp, ethnicity_locality, ethnicity_iz) |>
   mutate(percentage_other=round(percentage_other,2))
 
+
 ## Save output file which can be picked up in shiny app data prep steps 
 write_parquet(ethnicity_populations, paste0(profiles_data_folder, "/Data to be checked/ethnicity_populations.parquet"))
+
+
+
+## reshaping data - create splitname/split_value
+ethnicity_populations2 <-ethnicity_populations |>
+  pivot_longer(
+    cols = c(white, other_ethnic_group),
+    names_to = "split_value",
+    values_to = "numerator") |>
+  mutate(rate=round(numerator/tot_pop*100,1),
+         split_name="Ethnicity") |>
+  select(code,split_name, split_value,numerator, rate)
+
+
+## Save output file which can be picked up in shiny app data prep steps 
+write_parquet(ethnicity_populations2, paste0(profiles_data_folder, "/Data to be checked/ethnicity_populations_long.parquet"))
 
