@@ -110,8 +110,7 @@ populations_by_simd_centiles <- rbind(overall_domain,income_domain,access_domain
 populations_by_simd_centiles <- populations_by_simd_centiles |>
   filter(year %in% c(2004,2006,2009,2012,2016,2020,2023))
 
-
-saveRDS(populations_by_simd_centiles, file=paste0(profiles_data_folder, '/Test Shiny Data/jsna_population_by_simd_centiles.rds'))
+write_parquet(populations_by_simd_centiles,paste0(profiles_data_folder, '/Test Shiny Data/jsna_population_by_simd_centiles.parquet'))
 
 
 #not used?
