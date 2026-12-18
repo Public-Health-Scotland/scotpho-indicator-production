@@ -55,7 +55,7 @@ simd_info <- list(
   "2009v2" = list(dz_year = "2001", pop_year = 2007, trend_years = 2007:2009),
   "2012" = list(dz_year = "2001", pop_year = 2010, trend_years = 2010:2013),
   "2016" = list(dz_year = "2011", pop_year = 2014, trend_years = 2014:2016),
-  "2020v2" = list(dz_year = "2011", pop_year = 2017, trend_years = 2017:2023)
+  "2020v2" = list(dz_year = "2011", pop_year = 2017, trend_years = 2017:2024)
 )
 
 
@@ -127,9 +127,10 @@ simd_data <- imap(simd_info, ~ {
         "access" = ends_with("_access_rank"),
         "income" = ends_with("_inc_rank"),
         "crime" = ends_with("_crime_rank"),
-        "employment" = ends_with("_emp_rank")# ,
-       # "education" = ends_with("educ_rank"), # not currently being used
-       # "housing" = ends_with("house_rank") # not currently being used
+        "employment" = ends_with("_emp_rank"),
+        "health" = ends_with("hlth_rank"), # not currently being used -will potentially be used in JSNA
+       "education" = ends_with("educ_rank"), # not currently being used -will potentially be used in JSNA
+       "housing" = ends_with("house_rank") # not currently being used -will potentially be used in JSNA
       ))
     ) |>
     # add localities column 
@@ -189,16 +190,16 @@ simd_data <- imap(simd_data, ~ {
 # create intervals between 0 and 1,589,458 (total 0-25 population in 2017)
 quint_breaks <- map(simd_data, ~ {
   list(
-    "all_ages" = seq(from = 0, to = sum(.x$all_ages), length.out = 6),
-    "working_age" = seq(from = 0, to = sum(.x$working_age), length.out = 6),
-    "under26" = seq(from = 0, to = sum(.x$under26), length.out = 6)
+    "all_ages" = seq(from = 0, to = sum(.x$all_ages), length.out = 11), #change cut length to 6 if desired output is quintiles
+    "working_age" = seq(from = 0, to = sum(.x$working_age), length.out = 11),
+    "under26" = seq(from = 0, to = sum(.x$under26), length.out = 11)
   )
 })
 
 
 
 ## Step 4 ----
-# For each SIMD version, calculate quintiles for each domain using breaks created above for different age groups
+# For each SIMD version, calculate deciles/quintiles for each domain using breaks created above for different age groups
 
 # e.g for SIMD2020v2, go through each of the 5 domain rank cols one at a time and:
 # order data from most (rank number 1) to least deprived for that particular domain
@@ -209,7 +210,7 @@ simd_quintiles <- imap(simd_data, ~ {
   
   # take each domain column in turn and:
   reduce(
-    c("overall", "access", "income", "crime", "employment"
+    c("overall", "access", "income", "crime", "employment","health","education","housing"
       ),
     function(df, domain) {
       
@@ -224,20 +225,20 @@ simd_quintiles <- imap(simd_data, ~ {
           # b. calculate that domains quintiles based on all ages 
           mutate("{domain}_quint_all_ages" := cut(cumsum(all_ages),
                                                   breaks = quint_breaks[[.y]]$all_ages,
-                                                  labels = 1:5,
+                                                  labels = 1:10, #changed to 1 to 10 as desireb output for JSNA is decile
                                                   include.lowest = TRUE)) |>
           
           # calculate that domains quintiles based on working age population (16-64)
           mutate("{domain}_quint_working_age" := cut(cumsum(working_age),
                                                      breaks = quint_breaks[[.y]]$working_age,
-                                                     labels = 1:5,
+                                                     labels = 1:10,
                                                      include.lowest = TRUE)) |>
           
           # calculate that domains quintiles based on young population (0-25)
           arrange(!!sym(domain)) |>
           mutate("{domain}_quint_under26" := cut(cumsum(under26),
                                                  breaks = quint_breaks[[.y]]$under26,
-                                                 labels = 1:5,
+                                                 labels = 1:10,
                                                  include.lowest = TRUE)) |>
           # remove domain rank col
           select(-!!sym(domain))
